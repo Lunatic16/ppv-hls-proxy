@@ -1,4 +1,4 @@
-import { API_DOMAINS, USER_AGENT, getAllApiBases } from '../env.js'
+import { API_DOMAINS, USER_AGENT, getAllApiBases, nativeFetch } from '../env.js'
 import { embedFromSource, relayUrl } from '../embed/context.js'
 import { resolveEmbedStreamUrl } from '../embed/decrypt.js'
 
@@ -36,7 +36,7 @@ async function fetchMeta(uri) {
 
   for (const base of bases) {
     try {
-      const res = await fetch(`${base}/streams/${uri}`, {
+      const res = await nativeFetch(`${base}/streams/${uri}`, {
         headers: { 'User-Agent': USER_AGENT },
       })
 
