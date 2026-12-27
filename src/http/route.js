@@ -9,7 +9,10 @@ import { serveStatic } from './static.js'
 export async function onReq(req, res) {
   if (!req.headers.host) return text(res, 400, 'missing host')
 
-  const loc = new URL(req.url ?? '/', `http://${req.headers.host}`)
+  // Behind a TLS-terminating proxy the socket is plain HTTP, but generated links must be https
+  const forwarded = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase()
+  const proto = forwarded === 'https' ? 'https' : 'http'
+  const loc = new URL(req.url ?? '/', `${proto}://${req.headers.host}`)
   const { pathname, searchParams, origin } = loc
 
   try {
