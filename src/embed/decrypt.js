@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Window } from 'happy-dom'
-import { USER_AGENT } from '../env.js'
+import { USER_AGENT, nativeFetch } from '../env.js'
 
 const WASM_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'wasm')
 const WASM_JS = pathToFileURL(path.join(WASM_DIR, 'gasm.js')).href
@@ -19,7 +19,7 @@ function encodeFetchBody(path) {
 }
 
 async function postEmbedFetch(embed) {
-  const res = await fetch(`${embed.origin}/fetch`, {
+  const res = await nativeFetch(`${embed.origin}/fetch`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/octet-stream',
@@ -186,8 +186,18 @@ async function decryptStreamUrl(island, body, embed, slug) {
   }
 }
 
+// decryptStreamUrl() swaps globals (fetch, window, ...) and restores them when done.
+// Overlapping runs would save and restore each other's fakes, so run one at a time.
+let decryptQueue = Promise.resolve()
+
+function queueDecrypt(...args) {
+  const run = decryptQueue.then(() => decryptStreamUrl(...args))
+  decryptQueue = run.catch(() => {})
+  return run
+}
+
 export async function resolveEmbedStreamUrl(embed) {
   const { island, body } = await postEmbedFetch(embed)
   const slug = slugFromFetchBody(body)
-  return decryptStreamUrl(island, body, embed, slug)
+  return queueDecrypt(island, body, embed, slug)
 }

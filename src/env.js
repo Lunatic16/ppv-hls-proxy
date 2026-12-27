@@ -35,3 +35,9 @@ export function getNextApiBase(currentBase) {
 export function getAllApiBases() {
   return API_DOMAINS.map(d => `https://api.${d}/api`)
 }
+
+/**
+ * Node's own fetch, captured at startup. embed/decrypt.js replaces globalThis.fetch
+ * while the WASM runs, so requests handled in the meantime must not use the global.
+ */
+export const nativeFetch = globalThis.fetch

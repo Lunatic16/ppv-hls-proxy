@@ -1,4 +1,4 @@
-import { USER_AGENT, getAllApiBases } from '../env.js'
+import { USER_AGENT, getAllApiBases, nativeFetch } from '../env.js'
 import { embedFromSource } from '../embed/context.js'
 import { resolveEmbedStreamUrl } from '../embed/decrypt.js'
 
@@ -17,7 +17,7 @@ async function fetchAllStreams() {
 
   for (const base of bases) {
     try {
-      const res = await fetch(`${base}/streams`, {
+      const res = await nativeFetch(`${base}/streams`, {
         headers: { 'User-Agent': USER_AGENT },
       })
       if (!res.ok) {
@@ -47,7 +47,7 @@ async function fetchStreamMeta(uri) {
 
   for (const base of bases) {
     try {
-      const res = await fetch(`${base}/streams/${uri}`, {
+      const res = await nativeFetch(`${base}/streams/${uri}`, {
         headers: { 'User-Agent': USER_AGENT },
       })
       if (!res.ok) {
