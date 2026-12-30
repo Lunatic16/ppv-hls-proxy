@@ -1,3 +1,5 @@
+import { fetchStreams, normalizeEvents, sourcesFor, loadHls, clean, esc } from './shared/streams.js'
+
 const $ = (id) => document.getElementById(id)
 
 const filter = $('filter')
@@ -37,20 +39,6 @@ let currentUri = null
 let currentSrcIdx = -1
 let statusFilter = 'live' // live | upcoming | all
 let playToken = 0
-
-// API domain failover for frontend
-const API_DOMAINS = ['ppv.tj', 'ppvs.pk', 'ppv.rw', 'ppv.ms', 'ppv.bi', 'ppv.ug']
-
-const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]/g
-const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-
-function clean(s) {
-  return String(s ?? '').replace(ANSI_RE, '')
-}
-
-function esc(s) {
-  return clean(s).replace(/[&<>"']/g, (c) => HTML_ESC[c])
-}
 
 /* ---------- Event state ---------- */
 
@@ -211,64 +199,15 @@ statusSeg.addEventListener('click', (e) => {
 
 /* ---------- Data ---------- */
 
-async function fetchStreams() {
-  let lastErr = null
-  for (const domain of API_DOMAINS) {
-    try {
-      const res = await fetch(`https://api.${domain}/api/streams`)
-      if (!res.ok) {
-        lastErr = `HTTP ${res.status}`
-        continue
-      }
-      const data = await res.json()
-      if (data?.success && data?.streams) return data.streams
-      lastErr = data?.error || 'invalid response'
-    } catch (e) {
-      lastErr = e.message
-    }
-  }
-  throw new Error(lastErr || 'all API domains failed')
-}
-
 async function loadEvents({ quiet = false } = {}) {
   if (!quiet) events.innerHTML = '<div class="browser__loading">Loading events…</div>'
   refreshBtn.disabled = true
   refreshBtn.classList.add('is-spinning')
   try {
-    const streams = await fetchStreams()
-    const next = []
-    const cats = new Set()
-
-    streams.forEach((cat) => {
-      const catName = cat.category || cat.category_name || '(?)'
-      cats.add(catName)
-      ;(cat.streams || []).forEach((raw) => {
-        const name = clean(raw.name || '?')
-        const source = clean(raw.source_tag || '')
-        next.push({
-          id: Number(raw.id) || 0,
-          name,
-          tag: raw.tag,
-          source_tag: source,
-          locale: raw.locale,
-          category_name: clean(catName),
-          uri: raw.uri_name || '',
-          poster: raw.poster,
-          starts_at: Number(raw.starts_at) || 0,
-          ends_at: Number(raw.ends_at) || 0,
-          viewers: Number(raw.viewers) || 0,
-          always_live: !!raw.always_live,
-          iframe: raw.iframe,
-          substreams: raw.substreams || [],
-          searchable: `${name} ${source} ${catName}`.toLowerCase(),
-        })
-      })
-    })
-
+    const { events: next, categories: sortedCats } = normalizeEvents(await fetchStreams())
     allEvents = next
 
     const selected = category.value
-    const sortedCats = Array.from(cats).map(clean).sort()
     category.innerHTML =
       '<option value="">All categories</option>' +
       sortedCats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')
@@ -305,25 +244,7 @@ function showSources(uri) {
   currentUri = uri
   currentSrcIdx = -1
 
-  currentSources = []
-  if (event.iframe) {
-    currentSources.push({
-      label: event.source_tag || 'Default',
-      locale: event.locale,
-      data: event.iframe,
-      isDefault: true,
-    })
-  }
-  ;(event.substreams || []).forEach((sub) => {
-    if (sub.iframe) {
-      currentSources.push({
-        label: clean(sub.source_tag || sub.uri_name || 'Stream'),
-        locale: sub.locale,
-        data: sub.iframe,
-        isDefault: false,
-      })
-    }
-  })
+  currentSources = sourcesFor(event)
 
   if (currentSources.length === 0) {
     showError('No playable sources found for this event.')
@@ -450,7 +371,7 @@ function stop() {
 }
 
 async function play(url, token) {
-  const { default: Hls } = await import('https://cdn.jsdelivr.net/npm/hls.js@1.5.20/+esm')
+  const Hls = await loadHls()
   if (token !== playToken) return
   if (!Hls.isSupported()) {
     throw new Error('HLS playback is not supported in this browser. Use VLC or MPV.')

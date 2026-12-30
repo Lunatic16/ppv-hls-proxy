@@ -9,6 +9,11 @@ const routes = {
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/css/app.css': ['css/app.css', 'text/css; charset=utf-8'],
   '/js/app.js': ['js/app.js', 'application/javascript; charset=utf-8'],
+  '/js/shared/streams.js': ['js/shared/streams.js', 'application/javascript; charset=utf-8'],
+  '/multiview': ['multiview.html', 'text/html; charset=utf-8'],
+  '/multiview.html': ['multiview.html', 'text/html; charset=utf-8'],
+  '/js/multiview.js': ['js/multiview.js', 'application/javascript; charset=utf-8'],
+  '/css/multiview.css': ['css/multiview.css', 'text/css; charset=utf-8'],
 }
 
 export function serveStatic(pathname, res) {

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Watch several PPV streams at once — 2, 4 or 6 tiles, grid / featured / stacked layouts, independent audio per tile.">
+  <title>Multiview — PPV Stream Browser</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/multiview.css">
+</head>
+<body class="mv">
+  <header class="mv-bar">
+    <a class="mv-bar__brand" href="/" title="Back to the stream browser" aria-label="Multiview — back to the stream browser"><span>Multiview</span></a>
+
+    <div class="seg" id="layout-seg" role="group" aria-label="Layout">
+      <button type="button" class="seg__btn" data-layout="grid">Grid</button>
+      <button type="button" class="seg__btn" data-layout="featured">Featured</button>
+      <button type="button" class="seg__btn" data-layout="stacked">Stacked</button>
+    </div>
+
+    <div class="seg" id="count-seg" role="group" aria-label="Number of tiles">
+      <button type="button" class="seg__btn" data-count="2" aria-label="2 tiles">2</button>
+      <button type="button" class="seg__btn" data-count="4" aria-label="4 tiles">4</button>
+      <button type="button" class="seg__btn" data-count="6" aria-label="6 tiles">6</button>
+    </div>
+
+    <button id="add-btn" class="mv-add" type="button" title="Add a stream to the next free tile">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+      <span>Add stream</span>
+    </button>
+
+    <button id="mute-all-btn" class="icon-btn" type="button" title="Mute every tile" aria-label="Mute every tile" aria-pressed="false"></button>
+  </header>
+
+  <main id="stage" class="mv-stage" aria-live="off"></main>
+
+  <div id="toast" class="mv-toast" role="status" hidden></div>
+
+  <aside id="drawer" class="mv-drawer" aria-label="Add a stream" hidden>
+    <div class="mv-drawer__head">
+      <button id="drawer-back" class="mv-drawer__back icon-btn" type="button" title="Back to events" aria-label="Back to events" hidden>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
+      </button>
+      <h2 id="drawer-title" class="mv-drawer__title">Add stream</h2>
+      <button id="drawer-close" class="icon-btn" type="button" title="Close" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+      </button>
+    </div>
+    <div id="picker" class="mv-picker">
+      <input id="drawer-search" type="search" placeholder="Search events…" aria-label="Search events" autocomplete="off">
+      <div id="drawer-list" class="mv-list" role="list"></div>
+    </div>
+    <div id="sources" class="mv-sources" hidden>
+      <p id="sources-desc" class="mv-sources__desc"></p>
+      <div id="source-list" class="mv-sources__list"></div>
+    </div>
+  </aside>
+
+  <script type="module" src="/js/multiview.js"></script>
+</body>
+</html>
