@@ -12,6 +12,11 @@ Fetches stream metadata from the public API, replays the `pooembed /fetch` proto
 
 <p><img src="docs/screenshot.png" alt="App screenshot" width="800" /></p>
 
+<p>
+  <img src="docs/screenshot-browser.png" alt="Event browser" width="49%" />
+  <img src="docs/screenshot-multiview-2up.png" alt="Multiview 2-up" width="49%" />
+</p>
+
 </div>
 
 ---
@@ -28,8 +33,20 @@ Fetches stream metadata from the public API, replays the `pooembed /fetch` proto
 | 📱 **Responsive Design** | Two-column desktop layout, single-column mobile |
 | 🔁 **API Failover** | Automatic domain failover chain across 5 mirrors |
 |📻 **Dynamic IPTV M3U8 Playlist** | Serves standard IPTV playlists (GET /playlist.m3u8) compatible with VLC, TiviMate, Kodi, IPTV Smarters, Dispatcharr, and Jellyfin. |
+|🖥️ **Multiview** | Watch up to 6 streams at once — grid / featured / stacked layouts, per-tile audio, fullscreen, keyboard shortcuts. See [`/multiview`](#-multiview). |
+|🔒 **Proxy-Safe Links** | Honours `X-Forwarded-Proto` so generated links stay `https` behind a TLS-terminating reverse proxy. |
+|🧵 **Serialized Decrypts** | WASM decrypts run one at a time, so parallel streams (multiview, IPTV relays) never corrupt each other. |
 
 **Live demo:** browse at `http://localhost:3000/` after starting the server.
+
+---
+
+## 🆕 What's New
+
+- **Multiview** (`/multiview`) — watch 2, 4 or 6 streams at once with grid, featured and stacked layouts, per-tile audio and keyboard shortcuts.
+- **Serialized decrypts** — parallel streams (multiview, IPTV relays) no longer break each other; WASM decryptions run one at a time.
+- **`X-Forwarded-Proto` support** — generated links stay `https` behind a TLS-terminating reverse proxy.
+- **Shared frontend module** — `public/js/shared/streams.js` now backs both the single-player page and multiview (one implementation of API failover, catalog normalization, source lists and embed resolution).
 
 ---
 
@@ -44,6 +61,9 @@ Fetches stream metadata from the public API, replays the `pooembed /fetch` proto
 │  │ Event List │ → │ Source Pick │ → │ Player + Export        │   │
 │  │ + Filters  │   │ (substreams)│   │ (VLC / MPV commands)   │   │
 │  └────────────┘   └─────────────┘   └────────────────────────┘   │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │ Multiview (/multiview): 2/4/6 tiles, grid/featured/stacked │  │
+│  └────────────────────────────────────────────────────────────┘  │
 └──────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -238,6 +258,10 @@ Clicking an event collapses the list and shows all available sources:
 - Locale (`en`, `en-GB`, `es`, …)
 - `default` badge for the primary source
 
+<p><img src="docs/screenshot-sources.png" alt="Source picker" width="800" /></p>
+
+The header also carries a **Multiview** button that opens the multi-stream page described [below](#-multiview).
+
 ### Export Section
 
 After selecting a source, you get:
@@ -277,6 +301,64 @@ Per-channel endpoint that resolves the embed + WASM decrypt on-the-fly and relay
 
 ---
 
+## 🖥️ Multiview
+
+A dedicated page at **[`/multiview`](http://localhost:3000/multiview)** (also linked from the main UI header) that plays multiple events side by side — perfect for multi-game days or comparing broadcasters.
+
+<p>
+  <img src="docs/screenshot-multiview-grid.png" alt="Multiview — 4-tile grid layout" width="49%" />
+  <img src="docs/screenshot-multiview-featured.png" alt="Multiview — featured layout" width="49%" />
+</p>
+
+### Layouts & tile counts
+
+| Control | Options |
+|---|---|
+| **Tile count** | 2, 4 or 6 tiles |
+| **Grid** | Even 2×2 / 3×2 matrix; collapses to a single column on portrait screens |
+| **Featured** | One hero tile with the rest as a strip beneath it (2-up: hero + floating corner tile) |
+| **Stacked** | Full-width rows, height split evenly between live tiles |
+
+Your layout and tile-count preferences persist in `localStorage`. Tiles beyond the current count are **parked, not destroyed** — switching 6 → 4 → 6 resumes the parked streams instead of re-resolving them.
+
+### Per-tile audio
+
+- Each tile has its own **mute button and volume slider** (0–100%).
+- **Mute all / unmute all** toggle in the header.
+- Autoplay policy respected: if the browser blocks sound, the tile falls back to muted playback and shows a muted marker.
+
+### Tile controls
+
+Every occupied tile has: event label, volume slider, mute, **feature** (swap the tile into the hero slot), **fullscreen**, and remove. Double-click a tile for fullscreen; on iOS the video itself goes fullscreen.
+
+### Adding streams
+
+Click **Add stream** (or an empty tile) to open the event drawer — a searchable, grouped catalog (24/7 channels, live now, starting soon, ended) with the same substream/source picker as the main UI. When every slot is taken, the new stream replaces the **active tile** (the one you clicked last).
+
+### Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| `A` / `+` | Add stream |
+| `G` / `F` / `S` | Grid / Featured / Stacked layout |
+| `2` / `4` / `6` | Tile count |
+| `M` | Mute / unmute active tile |
+| `↑` / `↓` | Volume on active tile |
+| `D` / `Delete` | Remove active tile |
+| `Esc` | Close drawer |
+
+### Performance notes
+
+- Small tiles cap their rendition to player size (`capLevelToPlayerSize`) and use short HLS buffers (20 s / 40 s max) so six concurrent streams don't saturate memory or bandwidth.
+- The backend serializes WASM decrypts (see [How Decryption Works](#-how-decryption-works)), so adding several streams at once is safe.
+
+<p>
+  <img src="docs/screenshot-multiview-drawer.png" alt="Multiview — add-stream drawer" width="49%" />
+  <img src="docs/screenshot-multiview-stacked.png" alt="Multiview — stacked layout" width="49%" />
+</p>
+
+---
+
 ## 🔐 How Decryption Works
 
 ### 1. Embed source extraction
@@ -307,6 +389,8 @@ https://{host}/secure/{...}index.m3u8
 ```
 
 A protobuf slug selects the correct URL when multiple matches exist.
+
+> **Serialised queue:** `decryptStreamUrl()` temporarily swaps process globals while the WASM runs. Overlapping runs would restore each other's fakes and leave a stub `fetch` in place, so all decrypts are queued and executed **one at a time** (`queueDecrypt` in `src/embed/decrypt.js`). This is what makes parallel playback — multiview tiles, IPTV relay tuning — safe.
 
 ### 4. Relay / Proxy
 
@@ -346,9 +430,13 @@ src/
       gasm.wasm          # Decryptor binary
 
 public/
-  index.html             # UI shell
+  index.html             # Single-player UI shell
+  multiview.html         # Multiview UI shell (tiles, layout controls, drawer)
   css/app.css            # Dark theme, responsive layout
+  css/multiview.css      # Multiview tiles, drawer, layouts
   js/app.js              # Event browser, source picker, HLS.js
+  js/multiview.js        # Multiview tiles, layouts, audio, shortcuts
+  js/shared/streams.js   # Shared: API failover, catalog, sources, embed resolve, hls.js loader
 ```
 
 ---
@@ -379,6 +467,10 @@ Each request independently walks the chain and reports `resolvedFrom` in the res
 ### User Agent
 
 Set in `src/env.js` — mimics Chrome on macOS to avoid bot detection.
+
+### Reverse Proxy / TLS
+
+Generated links (proxied HLS URLs, export commands) follow the `X-Forwarded-Proto` header, so a TLS-terminating reverse proxy (nginx, Caddy, Traefik, …) yields `https://` links instead of mixed-content `http://` ones. No configuration needed — just make sure your proxy forwards the header.
 
 ---
 
